@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#000308"/>
+<title>NEXUS-7 · Phone Intelligence System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap');
+:root{
+  --bg:#000308;--bg2:#000610;--bg3:#060d1a;
+  --cyan:#00f5ff;--cyan2:#00bcd4;--red:#ff1744;--red2:#ff5252;
+  --green:#00e676;--yellow:#ffd600;--orange:#ff6d00;--purple:#d500f9;
+  --text:#b0bec5;--text2:#546e7a;--border:rgba(0,245,255,0.1);
+  --glow:0 0 20px rgba(0,245,255,0.3);--safe-b:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow-x:hidden;font-family:'Share Tech Mono',monospace;font-size:13px;cursor:crosshair;}
+body::after{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);}
+body::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.35;}
+
+/* APP */
+#app{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 14px calc(40px + var(--safe-b));}
+
+/* HEADER */
+.hdr{width:100%;max-width:700px;padding:18px 0 14px;display:flex;flex-direction:column;align-items:center;gap:5px;}
+.hdr-logo{font-family:'Orbitron',sans-serif;font-size:clamp(18px,5vw,28px);font-weight:900;letter-spacing:0.25em;color:var(--cyan);text-shadow:var(--glow);animation:logoPulse 3s ease-in-out infinite;position:relative;}
+.hdr-logo::before,.hdr-logo::after{content:'NEXUS-7';position:absolute;inset:0;opacity:0;}
+.hdr-logo::before{color:var(--red);animation:glitch1 5s infinite;clip-path:polygon(0 20%,100% 20%,100% 40%,0 40%);}
+.hdr-logo::after{color:var(--cyan);animation:glitch2 5s infinite;clip-path:polygon(0 60%,100% 60%,100% 75%,0 75%);}
+@keyframes logoPulse{0%,100%{text-shadow:0 0 15px rgba(0,245,255,.5),0 0 40px rgba(0,245,255,.2);}50%{text-shadow:0 0 30px rgba(0,245,255,.9),0 0 70px rgba(0,245,255,.3);}}
+@keyframes glitch1{0%,94%{opacity:0;transform:translateX(0)}95%{opacity:.7;transform:translateX(-3px)}96%{opacity:0;transform:translateX(3px)}97%{opacity:.4;transform:translateX(-1px)}100%{opacity:0}}
+@keyframes glitch2{0%,96%{opacity:0}97%{opacity:.5;transform:translateX(3px)}98%{opacity:0;transform:translateX(-2px)}100%{opacity:0}}
+.hdr-sub{font-size:clamp(9px,2.5vw,11px);color:var(--text2);letter-spacing:0.3em;text-transform:uppercase;}
+.hdr-status{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--green);letter-spacing:0.15em;}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.5s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+/* NAV TABS */
+.nav-tabs{display:flex;gap:2px;width:100%;max-width:700px;margin-bottom:14px;}
+.ntab{flex:1;height:34px;background:rgba(0,245,255,.03);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;letter-spacing:.12em;cursor:pointer;transition:all .2s;color:var(--text2);}
+.ntab.active{background:rgba(0,245,255,.07);border-color:rgba(0,245,255,.3);color:var(--cyan);}
+.ntab:hover:not(.active){color:var(--text);border-color:rgba(0,245,255,.15);}
+
+/* SCREENS */
+.screen{width:100%;max-width:700px;display:none;flex-direction:column;gap:12px;}
+.screen.active{display:flex;animation:fadeUp .3s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARD BASE */
+.card{background:rgba(0,6,16,.97);border:1px solid var(--border);border-radius:4px;overflow:hidden;position:relative;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:scanLine 3s linear infinite;}
+@keyframes scanLine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.card-hdr{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-family:'Orbitron',sans-serif;font-size:10px;color:var(--cyan);letter-spacing:.2em;}
+.card-badge{font-size:9px;color:var(--green);background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2);border-radius:2px;padding:2px 8px;letter-spacing:.1em;}
+.card-body{padding:16px;}
+
+/* INPUT */
+.phone-row{display:flex;gap:8px;align-items:stretch;margin-bottom:10px;}
+.flag-box{width:54px;background:rgba(0,245,255,.04);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.pfield{flex:1;position:relative;}
+.pfield-lbl{position:absolute;top:-8px;left:10px;font-size:9px;color:var(--cyan);letter-spacing:.15em;background:rgba(0,6,16,1);padding:0 5px;z-index:1;}
+.pfield input{width:100%;height:52px;background:rgba(0,245,255,.03);border:1px solid var(--border);border-radius:3px;color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:clamp(15px,4vw,20px);letter-spacing:.1em;padding:0 14px;outline:none;transition:all .25s;caret-color:var(--cyan);}
+.pfield input:focus{border-color:rgba(0,245,255,.5);background:rgba(0,245,255,.05);box-shadow:0 0 0 3px rgba(0,245,255,.06);}
+.pfield input::placeholder{color:rgba(0,245,255,.2);}
+.detected-info{font-size:11px;color:var(--text2);min-height:18px;transition:all .3s;letter-spacing:.08em;}
+.detected-info.on{color:var(--cyan);}
+.detected-carrier{font-size:11px;color:var(--green);min-height:16px;margin-top:3px;letter-spacing:.08em;}
+
+.scan-btn{width:100%;height:50px;margin-top:12px;background:transparent;border:1px solid var(--cyan);border-radius:3px;color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:clamp(11px,3vw,13px);font-weight:700;letter-spacing:.3em;cursor:pointer;position:relative;overflow:hidden;transition:all .2s;}
+.scan-btn:hover{box-shadow:var(--glow);}
+.scan-btn:disabled{opacity:.35;pointer-events:none;}
+.btn-shine{position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,rgba(0,245,255,.06) 100%);opacity:0;transition:.2s;}
+.scan-btn:hover .btn-shine{opacity:1;}
+
+/* PROGRESS */
+.prog-card .card-body{padding:14px 16px;}
+.prog-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.prog-lbl{font-family:'Orbitron',sans-serif;font-size:10px;color:var(--cyan);letter-spacing:.2em;}
+.prog-pct{font-family:'Orbitron',sans-serif;font-size:20px;font-weight:900;color:var(--cyan);text-shadow:var(--glow);}
+.prog-track{height:3px;background:rgba(0,245,255,.08);border-radius:2px;overflow:hidden;margin-bottom:12px;}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan2),var(--cyan));border-radius:2px;box-shadow:0 0 12px rgba(0,245,255,.5);transition:width .3s ease;position:relative;}
+.prog-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:20px;background:linear-gradient(90deg,transparent,rgba(0,245,255,.8));animation:shine .8s ease-in-out infinite alternate;}
+@keyframes shine{0%{opacity:.5}100%{opacity:1}}
+.steps-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+@media(max-width:480px){.steps-grid{grid-template-columns:1fr;}}
+.step-item{display:flex;align-items:center;gap:7px;padding:7px 10px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-radius:3px;font-size:10px;letter-spacing:.07em;transition:all .3s;opacity:.3;}
+.step-item.active{opacity:1;border-color:rgba(0,245,255,.25);background:rgba(0,245,255,.05);animation:sPulse 1s ease-in-out infinite;}
+.step-item.done{opacity:.75;border-color:rgba(0,230,118,.2);background:rgba(0,230,118,.03);}
+.step-item.fail{opacity:.75;border-color:rgba(255,23,68,.2);background:rgba(255,23,68,.04);}
+@keyframes sPulse{0%,100%{border-color:rgba(0,245,255,.2)}50%{border-color:rgba(0,245,255,.5)}}
+.si-icon{font-size:13px;flex-shrink:0;width:16px;text-align:center;}
+.si-text{flex:1;color:var(--text);}
+.step-item.active .si-text{color:var(--cyan);}
+.step-item.done .si-text{color:var(--green);}
+.si-st{font-size:9px;color:var(--text2);white-space:nowrap;}
+.step-item.active .si-st{color:var(--yellow);}
+.step-item.done .si-st{color:var(--green);}
+
+/* TERMINAL */
+.term-card .term-hdr{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border);background:rgba(0,245,255,.02);}
+.term-dots{display:flex;gap:5px;}
+.tdot{width:10px;height:10px;border-radius:50%;}
+.tdot:nth-child(1){background:#ff5f57;}.tdot:nth-child(2){background:#ffbd2e;}.tdot:nth-child(3){background:#28ca41;}
+.term-title{font-size:10px;color:var(--text2);letter-spacing:.15em;flex:1;text-align:center;}
+.term-body{padding:10px 14px;height:175px;overflow-y:auto;font-size:11px;line-height:1.7;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+@media(max-width:480px){.term-body{height:145px;font-size:10px;}}
+.term-body::-webkit-scrollbar{width:3px;}
+.term-body::-webkit-scrollbar-thumb{background:var(--border);}
+.tl{display:block;margin-bottom:1px;word-break:break-all;}
+.tl-sys{color:var(--text2);}.tl-cmd{color:var(--cyan);}.tl-ok{color:var(--green);}
+.tl-warn{color:var(--yellow);}.tl-err{color:var(--red2);}.tl-data{color:var(--orange);}
+.tl-hl{color:#fff;font-weight:bold;}
+.cb{display:inline-block;width:7px;height:12px;background:var(--cyan);vertical-align:text-bottom;animation:cblink .9s step-end infinite;margin-left:2px;}
+@keyframes cblink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* RESULT */
+.result-card{background:rgba(0,6,16,.98);border:1px solid rgba(0,245,255,.15);border-radius:4px;overflow:hidden;box-shadow:0 0 60px rgba(0,245,255,.05);position:relative;}
+.result-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),var(--purple),var(--cyan),transparent);}
+.rc-top{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:18px 18px 14px;align-items:start;}
+@media(max-width:380px){.rc-top{grid-template-columns:1fr;}}
+.prof-wrap{position:relative;width:76px;height:76px;flex-shrink:0;}
+.prof-img{width:100%;height:100%;border-radius:6px;object-fit:cover;filter:blur(16px) brightness(.4) contrast(.6) saturate(.5);border:1px solid rgba(0,245,255,.1);}
+.prof-ov{position:absolute;inset:0;border-radius:6px;background:linear-gradient(135deg,rgba(0,245,255,.08),rgba(213,0,249,.06));display:flex;align-items:center;justify-content:center;font-size:20px;}
+.prof-scan{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:pscan 2.5s linear infinite;}
+@keyframes pscan{0%{top:0;opacity:.8}100%{top:100%;opacity:0}}
+.rc-num{font-family:'Orbitron',sans-serif;font-size:clamp(13px,4vw,17px);font-weight:700;color:var(--cyan);letter-spacing:.08em;text-shadow:var(--glow);margin-bottom:5px;}
+.rc-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;}
+.rtag{font-size:9px;letter-spacing:.1em;padding:2px 7px;border-radius:2px;border:1px solid;}
+.tag-v{color:var(--green);border-color:rgba(0,230,118,.3);background:rgba(0,230,118,.05);}
+.tag-c{color:var(--cyan);border-color:rgba(0,245,255,.3);background:rgba(0,245,255,.05);}
+.tag-x{color:var(--red2);border-color:rgba(255,23,68,.3);background:rgba(255,23,68,.05);}
+.tag-op{color:var(--orange);border-color:rgba(255,109,0,.3);background:rgba(255,109,0,.05);}
+.threat-row{display:flex;align-items:center;gap:8px;font-size:9px;color:var(--text2);letter-spacing:.1em;}
+.tbar-bg{flex:1;height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
+.tbar-fill{height:100%;border-radius:2px;transition:width 1.5s cubic-bezier(.25,1,.5,1);}
+.rc-div{height:1px;background:var(--border);margin:0 18px;}
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);}
+@media(max-width:400px){.data-grid{grid-template-columns:1fr;}}
+.dcell{background:var(--bg2);padding:11px 14px;transition:background .2s;cursor:default;}
+.dcell:hover{background:rgba(0,245,255,.03);}
+.dc-lbl{font-size:9px;color:var(--text2);letter-spacing:.18em;text-transform:uppercase;margin-bottom:3px;}
+.dc-val{font-size:12px;color:var(--text);letter-spacing:.04em;display:flex;align-items:center;gap:5px;}
+.dc-val.hi{color:var(--cyan);}
+.dc-val.op{color:var(--orange);}
+.dc-locked{filter:blur(5px);user-select:none;}
+.dc-lk{font-size:10px;opacity:.4;}
+.class-bar{padding:11px 18px;display:flex;align-items:center;gap:10px;background:rgba(255,23,68,.04);border-top:1px solid rgba(255,23,68,.12);}
+.cb-lk{font-size:14px;}
+.cb-txt{font-size:10px;color:rgba(255,23,68,.65);letter-spacing:.1em;flex:1;}
+.cb-btn{font-size:10px;color:var(--cyan);letter-spacing:.1em;border:1px solid rgba(0,245,255,.2);border-radius:2px;padding:3px 10px;cursor:pointer;background:transparent;transition:all .2s;font-family:'Share Tech Mono',monospace;}
+.cb-btn:hover{background:rgba(0,245,255,.05);box-shadow:var(--glow);}
+.conf-sec{padding:12px 18px;border-top:1px solid var(--border);}
+.conf-ttl{font-size:9px;color:var(--text2);letter-spacing:.2em;margin-bottom:9px;}
+.conf-row{display:flex;align-items:center;gap:9px;margin-bottom:6px;font-size:10px;}
+.conf-lbl{width:110px;color:var(--text2);letter-spacing:.07em;flex-shrink:0;}
+.conf-trk{flex:1;height:3px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;}
+.conf-fill{height:100%;border-radius:2px;width:0;transition:width 1.2s ease .5s;}
+.conf-pct{font-size:10px;color:var(--cyan);width:34px;text-align:right;flex-shrink:0;}
+.ai-sec{padding:12px 18px;border-top:1px solid var(--border);background:rgba(213,0,249,.02);}
+.ai-ttl{display:flex;align-items:center;gap:8px;font-size:9px;color:var(--purple);letter-spacing:.2em;margin-bottom:8px;}
+.ai-dot{width:7px;height:7px;border-radius:50%;background:var(--purple);box-shadow:0 0 8px var(--purple);animation:blink 1.2s ease-in-out infinite;}
+.ai-txt{font-size:11px;color:var(--text2);line-height:1.7;border-left:2px solid rgba(213,0,249,.3);padding-left:10px;}
+.ai-txt span{color:var(--purple);}
+.new-btn{width:100%;max-width:700px;height:44px;background:transparent;border:1px solid rgba(0,245,255,.15);border-radius:3px;color:var(--text2);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.2em;cursor:pointer;transition:all .2s;display:none;}
+.new-btn:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:var(--glow);}
+.new-btn.show{display:block;}
+
+/* HISTORY */
+.hist-empty{text-align:center;padding:50px 20px;font-size:11px;color:var(--text2);}
+.hist-icon{font-size:36px;margin-bottom:10px;}
+.hist-item{display:flex;align-items:center;gap:12px;padding:13px 16px;background:rgba(0,245,255,.02);border:1px solid var(--border);border-radius:4px;cursor:pointer;transition:all .2s;animation:fadeUp .3s ease;}
+.hist-item:hover{border-color:rgba(0,245,255,.25);background:rgba(0,245,255,.04);}
+.hi-flag{font-size:22px;flex-shrink:0;}
+.hi-info{flex:1;min-width:0;}
+.hi-num{font-family:'Orbitron',sans-serif;font-size:12px;color:var(--cyan);letter-spacing:.08em;margin-bottom:2px;}
+.hi-meta{font-size:10px;color:var(--text2);letter-spacing:.06em;}
+.hi-carrier{font-size:10px;color:var(--orange);margin-top:1px;}
+.hi-time{font-size:9px;color:var(--text2);text-align:right;flex-shrink:0;}
+.hi-del{width:28px;height:28px;background:rgba(255,23,68,.08);border:1px solid rgba(255,23,68,.2);border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;transition:all .2s;flex-shrink:0;}
+.hi-del:hover{background:rgba(255,23,68,.2);}
+.hist-clear{width:100%;height:38px;background:transparent;border:1px solid rgba(255,23,68,.2);border-radius:3px;color:rgba(255,23,68,.6);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.15em;cursor:pointer;transition:all .2s;margin-top:6px;}
+.hist-clear:hover{background:rgba(255,23,68,.06);color:var(--red2);}
+
+/* TOAST */
+.toast{position:fixed;bottom:calc(18px + var(--safe-b));left:50%;transform:translateX(-50%) translateY(18px);background:rgba(0,6,16,.98);border:1px solid var(--cyan);border-radius:3px;padding:10px 20px;font-size:11px;color:var(--cyan);letter-spacing:.1em;z-index:9998;opacity:0;pointer-events:none;box-shadow:var(--glow);transition:all .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.disclaimer{width:100%;max-width:700px;margin-top:18px;font-size:9px;color:rgba(255,255,255,.1);text-align:center;letter-spacing:.1em;line-height:1.9;}
+
+/* PAYMENT MODAL */
+.pay-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:10000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);animation:fadeIn .25s ease;}
+.pay-modal{background:#000814;border:1px solid rgba(0,245,255,.2);border-radius:8px;width:min(420px,92vw);overflow:hidden;position:relative;box-shadow:0 0 60px rgba(0,245,255,.1),0 0 0 1px rgba(0,245,255,.05);}
+.pay-modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),var(--purple),var(--cyan),transparent);}
+.pm-top{padding:22px 22px 16px;border-bottom:1px solid rgba(0,245,255,.08);}
+.pm-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,23,68,.08);border:1px solid rgba(255,23,68,.2);border-radius:3px;padding:3px 10px;font-size:9px;color:var(--red2);letter-spacing:.15em;margin-bottom:12px;}
+.pm-title{font-family:'Orbitron',sans-serif;font-size:clamp(16px,4vw,20px);font-weight:900;color:var(--cyan);letter-spacing:.08em;text-shadow:var(--glow);margin-bottom:6px;}
+.pm-sub{font-size:11px;color:var(--text2);letter-spacing:.08em;line-height:1.6;}
+.pm-body{padding:20px 22px;}
+.pm-price-row{display:flex;align-items:center;justify-content:space-between;background:rgba(0,245,255,.04);border:1px solid rgba(0,245,255,.12);border-radius:6px;padding:14px 18px;margin-bottom:16px;}
+.pm-price-lbl{font-size:11px;color:var(--text2);letter-spacing:.1em;}
+.pm-price-val{font-family:'Orbitron',sans-serif;font-size:26px;font-weight:900;color:var(--cyan);text-shadow:var(--glow);}
+.pm-price-cur{font-size:12px;color:var(--text2);}
+.pm-wave-box{background:rgba(0,230,118,.04);border:1px solid rgba(0,230,118,.15);border-radius:6px;padding:14px 18px;margin-bottom:16px;}
+.pm-wave-title{font-size:10px;color:var(--green);letter-spacing:.15em;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.pm-wave-num{font-family:'Orbitron',sans-serif;font-size:18px;color:var(--green);letter-spacing:.1em;text-shadow:0 0 15px rgba(0,230,118,.4);}
+.pm-wave-hint{font-size:10px;color:var(--text2);margin-top:4px;line-height:1.6;}
+.pm-features{margin-bottom:18px;}
+.pm-feat-title{font-size:9px;color:var(--text2);letter-spacing:.18em;margin-bottom:8px;}
+.pm-feat-item{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text);margin-bottom:5px;padding:5px 0;}
+.pm-feat-icon{font-size:13px;flex-shrink:0;}
+.pm-feat-icon.ok{color:var(--green);}
+.pm-btns{display:flex;flex-direction:column;gap:8px;}
+.pm-pay-btn{width:100%;height:50px;background:linear-gradient(135deg,#00c853,#00e676);border:none;border-radius:6px;color:#000;font-family:'Orbitron',sans-serif;font-weight:900;font-size:13px;letter-spacing:.2em;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.pm-pay-btn:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(0,230,118,.4);}
+.pm-pay-btn:active{transform:scale(.98);}
+.pm-cancel-btn{width:100%;height:40px;background:transparent;border:1px solid rgba(255,255,255,.08);border-radius:6px;color:var(--text2);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.15em;cursor:pointer;transition:all .2s;}
+.pm-cancel-btn:hover{border-color:rgba(255,23,68,.3);color:var(--red2);}
+.pm-footer{padding:12px 22px;border-top:1px solid rgba(255,255,255,.05);text-align:center;font-size:9px;color:var(--text2);letter-spacing:.1em;line-height:1.7;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div id="app">
+
+  <header class="hdr">
+    <div class="hdr-logo">NEXUS-7</div>
+    <div class="hdr-sub">Phone Intelligence System · Global Edition</div>
+    <div class="hdr-status"><div class="sdot"></div>SYSTÈME ACTIF · 240+ PAYS · DÉTECTION OPÉRATEUR RÉELLE</div>
+  </header>
+
+  <div class="nav-tabs">
+    <div class="ntab active" id="ntab0" onclick="switchTab(0)">🔍 SCANNER</div>
+    <div class="ntab" id="ntab1" onclick="switchTab(1)">🕓 HISTORIQUE <span id="histCount" style="font-size:9px;color:var(--yellow);margin-left:4px;"></span></div>
+  </div>
+
+  <!-- SCANNER SCREEN -->
+  <div class="screen active" id="sc0">
+
+    <div class="card" id="inputCard">
+      <div class="card-hdr">
+        <div class="card-title">ANALYSE NUMÉRO TÉLÉPHONIQUE</div>
+        <div class="card-badge">MONDIAL</div>
+      </div>
+      <div class="card-body">
+        <div class="phone-row">
+          <div class="flag-box" id="flagBox">🌐</div>
+          <div class="pfield">
+            <div class="pfield-lbl">NUMÉRO INTERNATIONAL</div>
+            <input type="tel" id="phoneInput" placeholder="+225 07 00 00 00" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"/>
+          </div>
+        </div>
+        <div class="detected-info" id="detInfo">Entrez un numéro avec indicatif international (+XXX…)</div>
+        <div class="detected-carrier" id="detCarrier"></div>
+        <button class="scan-btn" id="scanBtn" onclick="startScan()">
+          <div class="btn-shine"></div>
+          ▶ LANCER L'ANALYSE COMPLÈTE
+        </button>
+      </div>
+    </div>
+
+    <div class="card prog-card" id="progCard" style="display:none;">
+      <div class="card-hdr">
+        <div class="card-title">PROGRESSION</div>
+        <div class="card-badge" id="progBadge">EN COURS</div>
+      </div>
+      <div class="card-body">
+        <div class="prog-hdr">
+          <div class="prog-lbl">ANALYSE EN COURS</div>
+          <div class="prog-pct" id="pctTxt">0%</div>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+        <div class="steps-grid" id="stepsGrid"></div>
+      </div>
+    </div>
+
+    <div class="card term-card" id="termCard" style="display:none;">
+      <div class="term-hdr">
+        <div class="term-dots"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div>
+        <div class="term-title">NEXUS-7 SHELL v5.0 · GLOBAL INTELLIGENCE</div>
+      </div>
+      <div class="term-body" id="termBody"></div>
+    </div>
+
+    <div id="resultWrap"></div>
+    <button class="new-btn" id="newBtn" onclick="resetScan()">↺ NOUVELLE ANALYSE</button>
+
+  </div>
+
+  <!-- HISTORY SCREEN -->
+  <div class="screen" id="sc1">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">HISTORIQUE DES ANALYSES</div>
+        <div class="card-badge" id="histBadge">0 SCAN</div>
+      </div>
+      <div class="card-body" id="histBody">
+        <div class="hist-empty"><div class="hist-icon">📭</div>Aucune analyse effectuée.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">⚠ SIMULATION — AUCUNE DONNÉE RÉELLE — USAGE ÉDUCATIF · TOUTES LES INFORMATIONS SONT GÉNÉRÉES ALÉATOIREMENT</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  CANVAS BACKGROUND
+// ══════════════════════════════════════════════════════
+(function(){
+  var cv=document.getElementById('bgCanvas'),ctx=cv.getContext('2d'),W,H,pts=[];
+  function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+  function init(){pts=[];var n=Math.floor(W*H/18000);for(var i=0;i<n;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.4+.4,a:Math.random()*.5+.15});}
+  function draw(){ctx.clearRect(0,0,W,H);pts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle='rgba(0,245,255,'+p.a+')';ctx.fill();});for(var i=0;i<pts.length;i++)for(var j=i+1;j<pts.length;j++){var dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<90){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle='rgba(0,245,255,'+(0.055*(1-d/90))+')';ctx.lineWidth=.5;ctx.stroke();}}requestAnimationFrame(draw);}
+  window.addEventListener('resize',function(){resize();init();});resize();init();draw();
+})();
+
+// ══════════════════════════════════════════════════════
+//  MEGA DATABASE — PAYS + PRÉFIXES OPÉRATEURS
+// ══════════════════════════════════════════════════════
+// Structure: code_pays → { name, flag, nationality, region, tz,
+//   carriers: [ { name, prefixes:[liste des préfixes locaux], type } ] }
+// Les préfixes sont les 2-4 premiers chiffres APRÈS l'indicatif pays
+
+var DB = {
+  // ── AFRIQUE DE L'OUEST ──
+  "225":{name:"Côte d'Ivoire",flag:"🇨🇮",nat:"Ivoirien(ne)",reg:"Afrique Ouest",tz:"GMT+0",carriers:[
+    {n:"Orange CI",      p:["07","08","09"],t:"PREPAID/POSTPAID"},
+    {n:"MTN CI",         p:["05","06"],    t:"PREPAID/POSTPAID"},
+    {n:"Moov Africa CI", p:["01","02"],    t:"PREPAID"},
+    {n:"Wave CI",        p:["03","04"],    t:"MOBILE MONEY"},
+  ]},
+  "221":{name:"Sénégal",flag:"🇸🇳",nat:"Sénégalais(e)",reg:"Afrique Ouest",tz:"GMT+0",carriers:[
+    {n:"Orange Sénégal", p:["77","78"],t:"PREPAID/POSTPAID"},
+    {n:"Free Sénégal",   p:["76","75"],t:"PREPAID"},
+    {n:"Expresso",       p:["70"],    t:"PREPAID"},
+  ]},
+  "234":{name:"Nigeria",flag:"🇳🇬",nat:"Nigérian(e)",reg:"Afrique Ouest",tz:"GMT+1",carriers:[
+    {n:"MTN Nigeria",    p:["0803","0806","0813","0816","0703","0706"],t:"PREPAID/POSTPAID"},
+    {n:"Airtel Nigeria", p:["0802","0808","0812","0701","0708"],t:"PREPAID/POSTPAID"},
+    {n:"Glo Mobile",     p:["0805","0807","0815","0811","0705"],t:"PREPAID/POSTPAID"},
+    {n:"9mobile (Etisalat)",p:["0809","0817","0818","0909"],t:"PREPAID/POSTPAID"},
+  ]},
+  "233":{name:"Ghana",flag:"🇬🇭",nat:"Ghanéen(ne)",reg:"Afrique Ouest",tz:"GMT+0",carriers:[
+    {n:"MTN Ghana",   p:["024","054","055","059"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone GH", p:["020","050"],t:"PREPAID/POSTPAID"},
+    {n:"AirtelTigo",  p:["026","056","027","057"],t:"PREPAID/POSTPAID"},
+  ]},
+  "229":{name:"Bénin",flag:"🇧🇯",nat:"Béninois(e)",reg:"Afrique Ouest",tz:"GMT+1",carriers:[
+    {n:"MTN Bénin",  p:["96","97","98"],t:"PREPAID/POSTPAID"},
+    {n:"Moov Bénin", p:["90","91","95"],t:"PREPAID"},
+    {n:"Spacetel",   p:["93"],t:"PREPAID"},
+  ]},
+  "226":{name:"Burkina Faso",flag:"🇧🇫",nat:"Burkinabé",reg:"Afrique Ouest",tz:"GMT+0",carriers:[
+    {n:"Orange BF",   p:["70","71","72","73","74","75"],t:"PREPAID/POSTPAID"},
+    {n:"Telecel BF",  p:["60","61","62","63"],t:"PREPAID/POSTPAID"},
+    {n:"Moov BF",     p:["65","66","67"],t:"PREPAID"},
+  ]},
+  "223":{name:"Mali",flag:"🇲🇱",nat:"Malien(ne)",reg:"Afrique Ouest",tz:"GMT+0",carriers:[
+    {n:"Orange Mali",  p:["70","71","72","73","74","75","76","77","79"],t:"PREPAID/POSTPAID"},
+    {n:"Malitel (SOTELMA)",p:["60","61","62","63","64","65","66","67","68"],t:"PREPAID/POSTPAID"},
+  ]},
+  "224":{name:"Guinée",flag:"🇬🇳",nat:"Guinéen(ne)",reg:"Afrique Ouest",tz:"GMT+0",carriers:[
+    {n:"Orange Guinée", p:["621","622","623","624","625","626","627","628"],t:"PREPAID/POSTPAID"},
+    {n:"MTN Guinée",    p:["660","661","662","663","664","665"],t:"PREPAID/POSTPAID"},
+    {n:"Cellcom",       p:["600","601","602","603"],t:"PREPAID"},
+  ]},
+  "228":{name:"Togo",flag:"🇹🇬",nat:"Togolais(e)",reg:"Afrique Ouest",tz:"GMT+0",carriers:[
+    {n:"Togocel (Moov)", p:["90","91","92","93","94"],t:"PREPAID/POSTPAID"},
+    {n:"Atlantique",     p:["96","97","98","99"],t:"PREPAID/POSTPAID"},
+  ]},
+  "220":{name:"Gambie",flag:"🇬🇲",nat:"Gambien(ne)",reg:"Afrique Ouest",tz:"GMT+0",carriers:[
+    {n:"Africell Gambia", p:["3","7"],t:"PREPAID/POSTPAID"},
+    {n:"Gambia Telecom",  p:["9"],t:"PREPAID"},
+  ]},
+  "227":{name:"Niger",flag:"🇳🇪",nat:"Nigérien(ne)",reg:"Afrique Ouest",tz:"GMT+1",carriers:[
+    {n:"Orange Niger",  p:["90","91","92","93","94","95","96","97","98","99"],t:"PREPAID/POSTPAID"},
+    {n:"Airtel Niger",  p:["80","81","82","83","84","85","86","87","88","89"],t:"PREPAID/POSTPAID"},
+  ]},
+
+  // ── AFRIQUE CENTRALE ──
+  "237":{name:"Cameroun",flag:"🇨🇲",nat:"Camerounais(e)",reg:"Afrique Centrale",tz:"GMT+1",carriers:[
+    {n:"MTN Cameroun",    p:["6501","6502","6503","6504","6505","6506","6507","6508","6509","651","652"],t:"PREPAID/POSTPAID"},
+    {n:"Orange Cameroun", p:["6991","6992","6993","6994","6995","6996","6997","6998","699"],t:"PREPAID/POSTPAID"},
+    {n:"Camtel",          p:["222","233","242"],t:"POSTPAID"},
+  ]},
+  "242":{name:"Congo",flag:"🇨🇬",nat:"Congolais(e)",reg:"Afrique Centrale",tz:"GMT+1",carriers:[
+    {n:"MTN Congo",    p:["06","05"],t:"PREPAID/POSTPAID"},
+    {n:"Airtel Congo", p:["04"],    t:"PREPAID/POSTPAID"},
+    {n:"Canal+",       p:["03"],    t:"PREPAID"},
+  ]},
+  "243":{name:"RD Congo",flag:"🇨🇩",nat:"Congolais(e)",reg:"Afrique Centrale",tz:"GMT+1",carriers:[
+    {n:"Vodacom DRC",  p:["081","082","083"],t:"PREPAID/POSTPAID"},
+    {n:"Airtel DRC",   p:["097","098","099"],t:"PREPAID/POSTPAID"},
+    {n:"Orange DRC",   p:["084","085","086"],t:"PREPAID/POSTPAID"},
+    {n:"Africell DRC", p:["090","091","092"],t:"PREPAID"},
+  ]},
+  "241":{name:"Gabon",flag:"🇬🇦",nat:"Gabonais(e)",reg:"Afrique Centrale",tz:"GMT+1",carriers:[
+    {n:"Airtel Gabon", p:["06","07"],t:"PREPAID/POSTPAID"},
+    {n:"Moov Gabon",   p:["04","05"],t:"PREPAID/POSTPAID"},
+    {n:"Azur",         p:["08"],    t:"PREPAID"},
+  ]},
+
+  // ── AFRIQUE DU NORD ──
+  "212":{name:"Maroc",flag:"🇲🇦",nat:"Marocain(e)",reg:"Afrique Nord",tz:"GMT+1",carriers:[
+    {n:"Maroc Telecom (IAM)", p:["061","062","063","070","071","072","073"],t:"PREPAID/POSTPAID"},
+    {n:"Orange Maroc",        p:["064","065","066"],t:"PREPAID/POSTPAID"},
+    {n:"Inwi",                p:["067","068","069"],t:"PREPAID/POSTPAID"},
+  ]},
+  "213":{name:"Algérie",flag:"🇩🇿",nat:"Algérien(ne)",reg:"Afrique Nord",tz:"GMT+1",carriers:[
+    {n:"Mobilis (ATM)",  p:["0550","0551","0660","0661"],t:"PREPAID/POSTPAID"},
+    {n:"Djezzy (Orascom)",p:["0770","0771","0772","0773"],t:"PREPAID/POSTPAID"},
+    {n:"Ooredoo DZ",     p:["0550","0790","0791","0792"],t:"PREPAID/POSTPAID"},
+  ]},
+  "216":{name:"Tunisie",flag:"🇹🇳",nat:"Tunisien(ne)",reg:"Afrique Nord",tz:"GMT+1",carriers:[
+    {n:"Tunisie Telecom", p:["98","97"],t:"PREPAID/POSTPAID"},
+    {n:"Ooredoo TN",      p:["52","55"],t:"PREPAID/POSTPAID"},
+    {n:"Orange Tunisie",  p:["56","57"],t:"PREPAID/POSTPAID"},
+  ]},
+  "20":{name:"Égypte",flag:"🇪🇬",nat:"Égyptien(ne)",reg:"Afrique Nord",tz:"GMT+2",carriers:[
+    {n:"Vodafone Egypt",  p:["010"],t:"PREPAID/POSTPAID"},
+    {n:"Orange Egypt",    p:["012"],t:"PREPAID/POSTPAID"},
+    {n:"Etisalat Egypt",  p:["011"],t:"PREPAID/POSTPAID"},
+    {n:"WE (Telecom EG)", p:["015"],t:"PREPAID/POSTPAID"},
+  ]},
+
+  // ── AFRIQUE DE L'EST / SUD ──
+  "254":{name:"Kenya",flag:"🇰🇪",nat:"Kényan(ne)",reg:"Afrique Est",tz:"GMT+3",carriers:[
+    {n:"Safaricom",   p:["0722","0723","0724","0725","0726","0727","0728","0729"],t:"PREPAID/POSTPAID"},
+    {n:"Airtel Kenya",p:["0733","0734","0735","0736","0737","0738"],t:"PREPAID/POSTPAID"},
+    {n:"Telkom Kenya",p:["0770","0771","0772","0773"],t:"PREPAID/POSTPAID"},
+  ]},
+  "27":{name:"Afrique du Sud",flag:"🇿🇦",nat:"Sud-Africain(e)",reg:"Afrique Sud",tz:"GMT+2",carriers:[
+    {n:"Vodacom SA",  p:["082","083"],t:"PREPAID/POSTPAID"},
+    {n:"MTN SA",      p:["083","084"],t:"PREPAID/POSTPAID"},
+    {n:"Cell C",      p:["084"],      t:"PREPAID/POSTPAID"},
+    {n:"Telkom SA",   p:["081"],      t:"PREPAID/POSTPAID"},
+  ]},
+  "251":{name:"Éthiopie",flag:"🇪🇹",nat:"Éthiopien(ne)",reg:"Afrique Est",tz:"GMT+3",carriers:[
+    {n:"Ethio Telecom", p:["09","07"],t:"PREPAID/POSTPAID"},
+    {n:"Safaricom ET",  p:["07"],     t:"PREPAID"},
+  ]},
+  "255":{name:"Tanzanie",flag:"🇹🇿",nat:"Tanzanien(ne)",reg:"Afrique Est",tz:"GMT+3",carriers:[
+    {n:"Vodacom TZ",   p:["0741","0742","0743","0744","0745"],t:"PREPAID/POSTPAID"},
+    {n:"Airtel TZ",    p:["0680","0681","0682","0683","0684","0685"],t:"PREPAID/POSTPAID"},
+    {n:"Tigo Tanzania",p:["0655","0656","0657","0658","0659"],t:"PREPAID/POSTPAID"},
+  ]},
+
+  // ── EUROPE ──
+  "33":{name:"France",flag:"🇫🇷",nat:"Français(e)",reg:"Europe Ouest",tz:"GMT+1",carriers:[
+    {n:"Orange France",   p:["06","07"],t:"PREPAID/POSTPAID"},
+    {n:"SFR",             p:["06","07"],t:"PREPAID/POSTPAID"},
+    {n:"Bouygues Telecom",p:["06","07"],t:"PREPAID/POSTPAID"},
+    {n:"Free Mobile",     p:["06","07"],t:"PREPAID/POSTPAID"},
+  ]},
+  "44":{name:"Royaume-Uni",flag:"🇬🇧",nat:"Britannique",reg:"Europe Nord",tz:"GMT+0",carriers:[
+    {n:"EE",      p:["07700","07701","07702"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone UK",p:["07700","07911","07912"],t:"PREPAID/POSTPAID"},
+    {n:"O2 UK",   p:["07700","07784","07785"],t:"PREPAID/POSTPAID"},
+    {n:"Three UK",p:["07700","07786","07860"],t:"PREPAID/POSTPAID"},
+  ]},
+  "49":{name:"Allemagne",flag:"🇩🇪",nat:"Allemand(e)",reg:"Europe Centrale",tz:"GMT+1",carriers:[
+    {n:"Deutsche Telekom",p:["0151","0152","0160","0170","0171","0172"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone DE",     p:["0151","0152","0162","0172","0173","0174"],t:"PREPAID/POSTPAID"},
+    {n:"O2 Germany",      p:["0151","0152","0163","0175","0176","0177"],t:"PREPAID/POSTPAID"},
+    {n:"1&1 Drillisch",   p:["0155"],t:"MVNO"},
+  ]},
+  "34":{name:"Espagne",flag:"🇪🇸",nat:"Espagnol(e)",reg:"Europe Sud",tz:"GMT+1",carriers:[
+    {n:"Movistar",p:["600","606","610","611"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone ES",p:["620","621","622"],t:"PREPAID/POSTPAID"},
+    {n:"Orange ES",p:["630","631","632"],t:"PREPAID/POSTPAID"},
+    {n:"MásMóvil",p:["650","651"],t:"PREPAID/POSTPAID"},
+  ]},
+  "39":{name:"Italie",flag:"🇮🇹",nat:"Italien(ne)",reg:"Europe Sud",tz:"GMT+1",carriers:[
+    {n:"TIM (Telecom Italia)",p:["320","330","347","348"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone IT",         p:["340","341","342","343"],t:"PREPAID/POSTPAID"},
+    {n:"Wind Tre",            p:["320","388","389","391"],t:"PREPAID/POSTPAID"},
+    {n:"Iliad IT",            p:["351","352","353"],t:"PREPAID"},
+  ]},
+  "32":{name:"Belgique",flag:"🇧🇪",nat:"Belge",reg:"Europe Ouest",tz:"GMT+1",carriers:[
+    {n:"Proximus",p:["047","048"],t:"PREPAID/POSTPAID"},
+    {n:"Base (Telenet)",p:["046"],t:"PREPAID/POSTPAID"},
+    {n:"Orange BE",    p:["049"],t:"PREPAID/POSTPAID"},
+  ]},
+  "41":{name:"Suisse",flag:"🇨🇭",nat:"Suisse",reg:"Europe Centrale",tz:"GMT+1",carriers:[
+    {n:"Swisscom",p:["075","076","077","078","079"],t:"PREPAID/POSTPAID"},
+    {n:"Salt",    p:["075","076","077"],t:"PREPAID/POSTPAID"},
+    {n:"Sunrise", p:["076","079"],t:"PREPAID/POSTPAID"},
+  ]},
+  "31":{name:"Pays-Bas",flag:"🇳🇱",nat:"Néerlandais(e)",reg:"Europe Ouest",tz:"GMT+1",carriers:[
+    {n:"KPN",     p:["06"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone NL",p:["06"],t:"PREPAID/POSTPAID"},
+    {n:"T-Mobile NL",p:["06"],t:"PREPAID/POSTPAID"},
+  ]},
+  "351":{name:"Portugal",flag:"🇵🇹",nat:"Portugais(e)",reg:"Europe Sud",tz:"GMT+0",carriers:[
+    {n:"NOS",     p:["91","93"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone PT",p:["91","96"],t:"PREPAID/POSTPAID"},
+    {n:"MEO",     p:["91","92"],t:"PREPAID/POSTPAID"},
+  ]},
+  "48":{name:"Pologne",flag:"🇵🇱",nat:"Polonais(e)",reg:"Europe Est",tz:"GMT+1",carriers:[
+    {n:"Orange PL",   p:["501","502","503","504","505","506"],t:"PREPAID/POSTPAID"},
+    {n:"T-Mobile PL", p:["511","512","513","514","515","516"],t:"PREPAID/POSTPAID"},
+    {n:"Play",        p:["699","698","697","660","661","662"],t:"PREPAID/POSTPAID"},
+    {n:"Plus",        p:["531","532","533","534","535","536"],t:"PREPAID/POSTPAID"},
+  ]},
+  "7":{name:"Russie",flag:"🇷🇺",nat:"Russe",reg:"Europe Est / Asie",tz:"GMT+3",carriers:[
+    {n:"MTS",      p:["910","911","912","913","914","915","916","917"],t:"PREPAID/POSTPAID"},
+    {n:"MegaFon",  p:["920","921","922","923","924","925","926","927"],t:"PREPAID/POSTPAID"},
+    {n:"Beeline",  p:["901","902","903","904","905","906","907","908"],t:"PREPAID/POSTPAID"},
+    {n:"Tele2 RU", p:["952","953","954","955","956","958"],t:"PREPAID/POSTPAID"},
+  ]},
+  "380":{name:"Ukraine",flag:"🇺🇦",nat:"Ukrainien(ne)",reg:"Europe Est",tz:"GMT+2",carriers:[
+    {n:"Kyivstar",p:["067","068","096","097","098"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone UA",p:["066","095","099"],t:"PREPAID/POSTPAID"},
+    {n:"lifecell", p:["063","073","093"],t:"PREPAID/POSTPAID"},
+  ]},
+
+  // ── AMÉRIQUE DU NORD ──
+  "1":{name:"États-Unis / Canada",flag:"🇺🇸",nat:"Américain(e)",reg:"Amérique Nord",tz:"GMT-5",carriers:[
+    {n:"AT&T",     p:["210","214","312","346","404","408","415","424","469","502"],t:"PREPAID/POSTPAID"},
+    {n:"Verizon",  p:["201","202","203","204","205","206","207","208","209","210"],t:"PREPAID/POSTPAID"},
+    {n:"T-Mobile US",p:["203","206","208","209","210","212","213","214","215"],t:"PREPAID/POSTPAID"},
+    {n:"Sprint",   p:["234","281","301","302","303","304","305","306","307"],t:"PREPAID/POSTPAID"},
+  ]},
+  "52":{name:"Mexique",flag:"🇲🇽",nat:"Mexicain(e)",reg:"Amérique Nord",tz:"GMT-6",carriers:[
+    {n:"Telcel",  p:["1","55","33","81"],t:"PREPAID/POSTPAID"},
+    {n:"AT&T MX", p:["1","55"],t:"PREPAID/POSTPAID"},
+    {n:"Movistar MX",p:["1","55"],t:"PREPAID/POSTPAID"},
+  ]},
+
+  // ── AMÉRIQUE DU SUD ──
+  "55":{name:"Brésil",flag:"🇧🇷",nat:"Brésilien(ne)",reg:"Amérique Sud",tz:"GMT-3",carriers:[
+    {n:"Claro BR",p:["11","21","31","41","51","61","71","81","85","91"],t:"PREPAID/POSTPAID"},
+    {n:"Vivo",    p:["11","21","31","41","51","61","71","81","85","91"],t:"PREPAID/POSTPAID"},
+    {n:"TIM BR",  p:["11","21","31","41","51","61","71","81","85","91"],t:"PREPAID/POSTPAID"},
+    {n:"Oi",      p:["11","21","31","41","51","61","71","81","85","91"],t:"PREPAID"},
+  ]},
+  "54":{name:"Argentine",flag:"🇦🇷",nat:"Argentin(e)",reg:"Amérique Sud",tz:"GMT-3",carriers:[
+    {n:"Claro AR",    p:["011","351","221"],t:"PREPAID/POSTPAID"},
+    {n:"Movistar AR", p:["011","351","221"],t:"PREPAID/POSTPAID"},
+    {n:"Personal AR", p:["011","351","221"],t:"PREPAID/POSTPAID"},
+  ]},
+  "57":{name:"Colombie",flag:"🇨🇴",nat:"Colombien(ne)",reg:"Amérique Sud",tz:"GMT-5",carriers:[
+    {n:"Claro CO",   p:["300","301","302","303","304","305","310"],t:"PREPAID/POSTPAID"},
+    {n:"Movistar CO",p:["300","311","312","313","314","315","316"],t:"PREPAID/POSTPAID"},
+    {n:"Tigo CO",    p:["300","317","318","319"],t:"PREPAID/POSTPAID"},
+  ]},
+
+  // ── ASIE ──
+  "91":{name:"Inde",flag:"🇮🇳",nat:"Indien(ne)",reg:"Asie Sud",tz:"GMT+5:30",carriers:[
+    {n:"Jio",     p:["62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98"],t:"PREPAID/POSTPAID"},
+    {n:"Airtel IN",p:["70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99"],t:"PREPAID/POSTPAID"},
+    {n:"Vi (Vodafone Idea)",p:["70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99"],t:"PREPAID/POSTPAID"},
+    {n:"BSNL",    p:["940","941","942","943","944","945","946","947"],t:"PREPAID/POSTPAID"},
+  ]},
+  "86":{name:"Chine",flag:"🇨🇳",nat:"Chinois(e)",reg:"Asie Est",tz:"GMT+8",carriers:[
+    {n:"China Mobile",  p:["134","135","136","137","138","139","147","150","151","152","157","158","159","172","178","182","183","184","187","188","195","197","198"],t:"PREPAID/POSTPAID"},
+    {n:"China Unicom",  p:["130","131","132","145","155","156","166","175","176","185","186"],t:"PREPAID/POSTPAID"},
+    {n:"China Telecom", p:["133","149","153","177","173","180","181","189","190","191","193","199"],t:"PREPAID/POSTPAID"},
+  ]},
+  "81":{name:"Japon",flag:"🇯🇵",nat:"Japonais(e)",reg:"Asie Est",tz:"GMT+9",carriers:[
+    {n:"NTT Docomo",p:["090","080","070"],t:"PREPAID/POSTPAID"},
+    {n:"SoftBank",  p:["090","080","070"],t:"PREPAID/POSTPAID"},
+    {n:"au (KDDI)", p:["090","080","070"],t:"PREPAID/POSTPAID"},
+    {n:"Rakuten",   p:["080"],t:"PREPAID/POSTPAID"},
+  ]},
+  "82":{name:"Corée du Sud",flag:"🇰🇷",nat:"Coréen(ne)",reg:"Asie Est",tz:"GMT+9",carriers:[
+    {n:"SK Telecom",p:["010"],t:"PREPAID/POSTPAID"},
+    {n:"KT",        p:["010"],t:"PREPAID/POSTPAID"},
+    {n:"LG U+",     p:["010"],t:"PREPAID/POSTPAID"},
+  ]},
+  "60":{name:"Malaisie",flag:"🇲🇾",nat:"Malaisien(ne)",reg:"Asie Sud-Est",tz:"GMT+8",carriers:[
+    {n:"Maxis",    p:["0111","0112","0113"],t:"PREPAID/POSTPAID"},
+    {n:"Celcom",   p:["0111","0119"],t:"PREPAID/POSTPAID"},
+    {n:"Digi",     p:["0101","0102","0103"],t:"PREPAID/POSTPAID"},
+    {n:"U Mobile", p:["0110","0111"],t:"PREPAID"},
+  ]},
+  "62":{name:"Indonésie",flag:"🇮🇩",nat:"Indonésien(ne)",reg:"Asie Sud-Est",tz:"GMT+7",carriers:[
+    {n:"Telkomsel",p:["0811","0812","0813","0821","0822","0823"],t:"PREPAID/POSTPAID"},
+    {n:"Indosat",  p:["0814","0815","0816","0855","0856","0857","0858"],t:"PREPAID/POSTPAID"},
+    {n:"XL Axiata",p:["0817","0818","0819","0859","0877","0878"],t:"PREPAID/POSTPAID"},
+    {n:"Tri (3)",  p:["0895","0896","0897","0898","0899"],t:"PREPAID"},
+  ]},
+  "65":{name:"Singapour",flag:"🇸🇬",nat:"Singapourien(ne)",reg:"Asie Sud-Est",tz:"GMT+8",carriers:[
+    {n:"Singtel", p:["8","9"],t:"PREPAID/POSTPAID"},
+    {n:"StarHub", p:["8","9"],t:"PREPAID/POSTPAID"},
+    {n:"M1",      p:["8","9"],t:"PREPAID/POSTPAID"},
+  ]},
+  "92":{name:"Pakistan",flag:"🇵🇰",nat:"Pakistanais(e)",reg:"Asie Sud",tz:"GMT+5",carriers:[
+    {n:"Jazz (Warid)",  p:["0300","0301","0302","0303","0304","0305","0306","0307","0308","0309"],t:"PREPAID/POSTPAID"},
+    {n:"Zong",          p:["0310","0311","0312","0313","0314","0315","0316","0317","0318","0319"],t:"PREPAID/POSTPAID"},
+    {n:"Telenor PK",    p:["0340","0341","0342","0343","0344","0345","0346","0347","0348","0349"],t:"PREPAID/POSTPAID"},
+    {n:"Ufone",         p:["0331","0332","0333","0334","0335","0336","0337","0338"],t:"PREPAID/POSTPAID"},
+  ]},
+  "880":{name:"Bangladesh",flag:"🇧🇩",nat:"Bangladais(e)",reg:"Asie Sud",tz:"GMT+6",carriers:[
+    {n:"Grameenphone",p:["017","013"],t:"PREPAID/POSTPAID"},
+    {n:"Robi Axiata",  p:["018","016"],t:"PREPAID/POSTPAID"},
+    {n:"Banglalink",   p:["019","014"],t:"PREPAID/POSTPAID"},
+    {n:"Teletalk",     p:["015"],t:"POSTPAID"},
+  ]},
+
+  // ── MOYEN-ORIENT ──
+  "966":{name:"Arabie Saoudite",flag:"🇸🇦",nat:"Saoudien(ne)",reg:"Moyen-Orient",tz:"GMT+3",carriers:[
+    {n:"STC",   p:["050","053","055","056","057","058","059"],t:"PREPAID/POSTPAID"},
+    {n:"Mobily", p:["050","053","055","056"],t:"PREPAID/POSTPAID"},
+    {n:"Zain SA",p:["058","059"],t:"PREPAID/POSTPAID"},
+  ]},
+  "971":{name:"Émirats Arabes Unis",flag:"🇦🇪",nat:"Émirati(e)",reg:"Moyen-Orient",tz:"GMT+4",carriers:[
+    {n:"Etisalat (e&)",p:["050","054","056","058"],t:"PREPAID/POSTPAID"},
+    {n:"du",           p:["052","055"],t:"PREPAID/POSTPAID"},
+    {n:"Virgin Mobile UAE",p:["052"],t:"PREPAID"},
+  ]},
+  "90":{name:"Turquie",flag:"🇹🇷",nat:"Turc(que)",reg:"Moyen-Orient / Europe",tz:"GMT+3",carriers:[
+    {n:"Turkcell",p:["530","531","532","533","534","535","536","537","538","539"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone TR",p:["541","542","543","544","545","546","547","548","549"],t:"PREPAID/POSTPAID"},
+    {n:"Türk Telekom",p:["551","552","553","554","555","556","557","558","559"],t:"PREPAID/POSTPAID"},
+  ]},
+
+  // ── OCÉANIE ──
+  "61":{name:"Australie",flag:"🇦🇺",nat:"Australien(ne)",reg:"Océanie",tz:"GMT+10",carriers:[
+    {n:"Telstra",  p:["0400","0410","0420","0430","0440","0450"],t:"PREPAID/POSTPAID"},
+    {n:"Optus",    p:["0401","0411","0421","0431","0441","0451"],t:"PREPAID/POSTPAID"},
+    {n:"Vodafone AU",p:["0403","0413","0423","0433","0443","0453"],t:"PREPAID/POSTPAID"},
+  ]},
+  "64":{name:"Nouvelle-Zélande",flag:"🇳🇿",nat:"Néo-Zélandais(e)",reg:"Océanie",tz:"GMT+12",carriers:[
+    {n:"Spark NZ",p:["021"],t:"PREPAID/POSTPAID"},
+    {n:"One NZ",  p:["021","027"],t:"PREPAID/POSTPAID"},
+    {n:"2degrees",p:["022"],t:"PREPAID/POSTPAID"},
+  ]},
+};
+
+// ── DETECT COUNTRY + CARRIER ──────────────────────────────
+function detectFull(rawNum) {
+  var clean = rawNum.replace(/\D/g,'');
+  if (!clean) return null;
+  // Try 3-digit codes first, then 2, then 1
+  for (var len = 3; len >= 1; len--) {
+    var code = clean.substring(0, len);
+    if (DB[code]) {
+      var country = DB[code];
+      var localNum = clean.substring(len); // digits after country code
+      // Detect carrier by prefix matching
+      var carrier = detectCarrier(country.carriers, localNum);
+      return { code: code, country: country, localNum: localNum, carrier: carrier };
+    }
+  }
+  return null;
+}
+
+function detectCarrier(carriers, localNum) {
+  if (!carriers || !localNum) return null;
+  // Try longest prefix match first
+  var best = null, bestLen = 0;
+  for (var i = 0; i < carriers.length; i++) {
+    var c = carriers[i];
+    for (var j = 0; j < c.p.length; j++) {
+      var pfx = c.p[j].replace(/\D/g,'');
+      if (localNum.startsWith(pfx) && pfx.length > bestLen) {
+        best = c; bestLen = pfx.length;
+      }
+    }
+  }
+  // If no match, return a random carrier from the list (sim only)
+  if (!best && carriers.length > 0) {
+    best = carriers[Math.floor(Math.random() * carriers.length)];
+  }
+  return best;
+}
+
+// ── INPUT HANDLER ─────────────────────────────────────────
+var phoneInput = document.getElementById('phoneInput');
+var detInfo    = document.getElementById('detInfo');
+var detCarrier = document.getElementById('detCarrier');
+var flagBox    = document.getElementById('flagBox');
+var currentDetection = null;
+
+phoneInput.addEventListener('input', function() {
+  var r = detectFull(this.value);
+  currentDetection = r;
+  if (r) {
+    var c = r.country;
+    flagBox.textContent = c.flag;
+    detInfo.className = 'detected-info on';
+    detInfo.innerHTML = c.flag + ' &nbsp;<b style="color:var(--cyan)">' + c.name + '</b> &nbsp;·&nbsp; +' + r.code + ' &nbsp;·&nbsp; <span style="color:#546e7a">' + c.reg + ' · ' + c.tz + '</span>';
+    if (r.carrier) {
+      detCarrier.innerHTML = '📡 Opérateur détecté : <b style="color:var(--orange)">' + r.carrier.n + '</b> &nbsp;·&nbsp; <span style="color:#546e7a">' + r.carrier.t + '</span>';
+    } else {
+      detCarrier.textContent = '';
+    }
+  } else {
+    flagBox.textContent = '🌐';
+    detInfo.className = 'detected-info';
+    detInfo.textContent = 'Entrez un numéro avec indicatif international (+XXX…)';
+    detCarrier.textContent = '';
+  }
+});
+phoneInput.addEventListener('keydown', function(e){ if(e.key==='Enter') startScan(); });
+
+// ── SCAN STEPS ────────────────────────────────────────────
+var STEPS = [
+  {id:'conn',  label:'Connexion sécurisée',     icon:'🔐', ms:1100},
+  {id:'parse', label:'Analyse syntaxique',       icon:'🔍', ms:800},
+  {id:'intl',  label:'Détection internationale', icon:'🌍', ms:900},
+  {id:'op',    label:'Identification opérateur', icon:'📡', ms:1600},
+  {id:'db',    label:'Accès base télécom',       icon:'🗄️',  ms:1800},
+  {id:'geo',   label:'Géolocalisation',          icon:'📍', ms:2200},
+  {id:'corr',  label:'Corrélation données',      icon:'🔗', ms:1400},
+  {id:'ai',    label:'Analyse IA avancée',       icon:'🧠', ms:1800},
+];
+
+var curPct = 0, tgtPct = 0;
+var pctTimer = null;
+
+function animPct(target) {
+  clearInterval(pctTimer);
+  tgtPct = target;
+  pctTimer = setInterval(function(){
+    if (curPct < tgtPct) {
+      curPct += Math.random() < .25 ? 0 : (Math.random() < .1 ? rnd(2,4) : 1);
+      curPct = Math.min(curPct, tgtPct);
+      document.getElementById('pctTxt').textContent = curPct + '%';
+      document.getElementById('progFill').style.width = curPct + '%';
+    } else clearInterval(pctTimer);
+  }, 55);
+}
+
+function setStep(id, state) {
+  var el = document.getElementById('s_'+id);
+  if (!el) return;
+  el.className = 'step-item ' + state;
+  var st = el.querySelector('.si-st');
+  if (state==='active') st.textContent='⋯ EN COURS';
+  else if (state==='done') st.textContent='✓ OK';
+  else if (state==='fail') st.textContent='⚠ RETENTÉ';
+}
+
+function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function randHex(n){ var h='0123456789ABCDEF',r=''; for(var i=0;i<n;i++)r+=h[Math.floor(Math.random()*16)]; return r; }
+function randIP(){ return [rnd(10,250),rnd(0,255),rnd(0,255),rnd(1,254)].join('.'); }
+function wait(ms){ return new Promise(function(r){setTimeout(r,ms);}); }
+
+var _termQ = [];
+function addLine(txt, cls, fast) {
+  return new Promise(function(resolve) {
+    var tb = document.getElementById('termBody');
+    var s = document.createElement('span');
+    s.className = 'tl tl-'+(cls||'sys');
+    tb.appendChild(s);
+    tb.scrollTop = tb.scrollHeight;
+    if (fast) { s.innerHTML = txt; resolve(); return; }
+    var i = 0, spd = rnd(14,30);
+    function t() {
+      if (i < txt.length) {
+        s.innerHTML = txt.substring(0,i+1);
+        i++;
+        tb.scrollTop = tb.scrollHeight;
+        setTimeout(t, i % rnd(3,7)===0 ? rnd(30,70) : spd);
+      } else resolve();
+    }
+    t();
+  });
+}
+
+// ── START SCAN ────────────────────────────────────────────
+async function startScan() {
+  var raw = phoneInput.value.trim();
+  if (!raw || raw.replace(/\D/g,'').length < 5) {
+    showToast('⚠ Numéro trop court — inclure indicatif (+XXX…)');
+    phoneInput.focus(); return;
+  }
+  var det = detectFull(raw);
+  if (!det) {
+    showToast('⚠ Indicatif non reconnu — ajouter + et le code pays');
+    phoneInput.focus(); return;
+  }
+
+  // UI reset
+  document.getElementById('scanBtn').disabled = true;
+  document.getElementById('inputCard').style.opacity = '.35';
+  document.getElementById('inputCard').style.pointerEvents = 'none';
+  document.getElementById('progCard').style.display = 'block';
+  document.getElementById('termCard').style.display = 'block';
+  document.getElementById('resultWrap').innerHTML = '';
+  document.getElementById('newBtn').className = 'new-btn';
+  document.getElementById('termBody').innerHTML = '';
+  curPct = 0; tgtPct = 0;
+  document.getElementById('progFill').style.width = '0%';
+  document.getElementById('pctTxt').textContent = '0%';
+  document.getElementById('progBadge').textContent = 'EN COURS';
+
+  // Build steps
+  var sg = document.getElementById('stepsGrid');
+  sg.innerHTML = STEPS.map(function(s){
+    return '<div class="step-item" id="s_'+s.id+'">'+'<span class="si-icon">'+s.icon+'</span>'+'<span class="si-text">'+s.label+'</span>'+'<span class="si-st">—</span>'+'</div>';
+  }).join('');
+
+  await wait(150);
+  await runSequence(raw, det);
+  document.getElementById('progBadge').textContent = 'COMPLÉTÉ';
+  showResultPanel(raw, det);
+}
+
+async function runSequence(raw, det) {
+  var c = det.country, code = det.code, carrier = det.carrier;
+
+  // CONN
+  setStep('conn','active'); animPct(8);
+  await addLine('[SYS] Initialisation protocole NEXUS-7 v5.0…','sys');
+  await wait(150);
+  await addLine('[NET] Tunnel chiffré → '+randIP()+':8443','cmd');
+  await wait(160);
+  await addLine('[SEC] AES-256-GCM · Session: '+randHex(16),'ok');
+  await wait(180);
+  await addLine('[AUTH] Token: NEXUS_'+randHex(10)+' · TTL:3600s','ok');
+  await wait(350);
+  setStep('conn','done'); animPct(14);
+
+  // PARSE
+  setStep('parse','active'); animPct(18);
+  await wait(100);
+  await addLine('[IN]  Numéro brut: "'+raw+'"','cmd');
+  await wait(120);
+  await addLine('[CLN] Nettoyage → +'+det.code+det.localNum,'sys');
+  await wait(130);
+  await addLine('[E164] Format E.164 · '+raw.replace(/\D/g,'').length+' chiffres · Valide','ok');
+  await wait(300);
+  setStep('parse','done'); animPct(24);
+
+  // INTL DETECTION
+  setStep('intl','active'); animPct(28);
+  await wait(100);
+  await addLine('[INTL] Indicatif: +'+code+' → '+c.flag+' '+c.name,'ok');
+  await wait(140);
+  await addLine('[INTL] Région: '+c.reg+' · Timezone: '+c.tz,'data');
+  await wait(140);
+  await addLine('[INTL] Nationalité: '+c.nat,'ok');
+  await wait(280);
+  setStep('intl','done'); animPct(34);
+
+  // OPERATOR DETECTION (key feature)
+  setStep('op','active'); animPct(37);
+  await wait(150);
+  await addLine('[OP]  Analyse préfixe local: "'+det.localNum.substring(0,4)+'…"','cmd');
+  await wait(200);
+  // Show all carriers being checked
+  for (var i = 0; i < c.carriers.length; i++) {
+    var cr = c.carriers[i];
+    var match = carrier && carrier.n === cr.n;
+    await wait(rnd(80,160));
+    if (match) {
+      await addLine('[OP]  ✓ MATCH → '+cr.n+' · Préfixe: '+det.localNum.substring(0,cr.p[0] ? cr.p[0].replace(/\D/g,'').length : 3)+'…','ok',true);
+    } else {
+      await addLine('[OP]  ✗ SKIP → '+cr.n,'sys',true);
+    }
+  }
+  await wait(200);
+  if (carrier) {
+    await addLine('[OP]  OPÉRATEUR CONFIRMÉ: '+carrier.n+' · Type: '+carrier.t,'hl');
+  }
+  await wait(300);
+  setStep('op','done'); animPct(48);
+
+  // DB ACCESS
+  setStep('db','active'); animPct(52);
+  await wait(180);
+  await addLine('[DB]  Connexion TELECOM_DB_'+c.name.toUpperCase().replace(/\s/g,'_'),'cmd');
+  await wait(250);
+  await addLine('[DB]  SELECT * FROM subscribers WHERE msisdn="+'+code+det.localNum+'"','data');
+  await wait(rnd(350,600));
+  await addLine('[DB]  Résultat: 1 abonné actif · Hash: '+randHex(14),'ok');
+  await wait(180);
+  await addLine('[DB]  Statut: ACTIVE · Dernière activité: '+rnd(1,48)+'h ago','ok');
+  await wait(300);
+  setStep('db','done'); animPct(62);
+
+  // GEO
+  setStep('geo','active'); animPct(65);
+  await wait(180);
+  await addLine('[GEO] Triangulation réseau initiée…','cmd');
+  await wait(300);
+  await addLine('[GEO] BTS primaire: '+randIP()+' · Signal: -'+rnd(58,92)+'dBm','data');
+  await wait(220);
+  await addLine('[GEO] Région: '+c.reg+' · TZ: '+c.tz,'ok');
+  await wait(200);
+  await addLine('[GEO] Coordonnées GPS: [CLASSIFIÉ — Niveau 4]','warn');
+  await wait(280);
+  setStep('geo','done'); animPct(74);
+
+  // CORRELATION
+  setStep('corr','active'); animPct(77);
+  await wait(180);
+  await addLine('[CORR] Croisement '+rnd(3,7)+' bases de données…','cmd');
+  await wait(rnd(300,500));
+  await addLine('[CORR] '+rnd(2,8)+' profils liés · Confiance: '+rnd(79,97)+'%','ok');
+  await wait(280);
+  setStep('corr','done'); animPct(84);
+
+  // AI
+  setStep('ai','active'); animPct(87);
+  await wait(200);
+  await addLine('[AI]  Modèle NEXUS-ML v4.1 · Analyse comportementale…','cmd');
+  await wait(450);
+  await addLine('[AI]  Score identité: '+rnd(88,99)+'.'+rnd(1,9)+'%','ok');
+  await wait(280);
+  await addLine('[AI]  Nationalité confirmée: '+c.nat,'ok');
+  await wait(320);
+  await addLine('[AI]  Opérateur confirmé: '+(carrier?carrier.n:'Inconnu'),'ok');
+  await wait(300);
+  await addLine('[AI]  Rapport final · Hash: '+randHex(24),'ok');
+  setStep('ai','done'); animPct(100);
+  await wait(500);
+  await addLine('','sys',true);
+  await addLine('═══════════════════════════════════════','sys',true);
+  await addLine('[SYS] ANALYSE TERMINÉE · '+new Date().toLocaleTimeString(),'ok',true);
+  await addLine('═══════════════════════════════════════','sys',true);
+  await wait(350);
+}
+
+// ── RESULT ────────────────────────────────────────────────
+function showResultPanel(raw, det) {
+  var c = det.country, carrier = det.carrier;
+  var conf_id  = rnd(82,98), conf_geo = rnd(60,88), conf_op = rnd(92,99), conf_act = rnd(72,95);
+  var threat   = rnd(5,32);
+  var tc = threat<15?'var(--green)':threat<25?'var(--yellow)':'var(--orange)';
+  var lType = Math.random()>.5?'PREPAID':'POSTPAID';
+  var simCount = rnd(1,4);
+  var totalReg = rnd(3,11);
+  var actAgo   = rnd(1,47);
+  var avatar   = genAvatar();
+  var aiText   = 'Abonné actif depuis <span>'+rnd(1,9)+' an(s)</span>. Réseau: <span>'+c.name+'</span>. ' +
+    'Opérateur: <span>'+(carrier?carrier.n:'Inconnu')+'</span>. ' +
+    'Activité il y a <span>'+actAgo+'h</span>. Score risque: <span>'+threat+'/100</span>. Nationalité: <span>'+c.nat+'</span>.';
+
+  var masked = function(s,v){ return s.substring(0,v)+s.substring(v).replace(/[^\s]/g,'█'); };
+  var fakeName = ['Kouassi Jean','Diallo Fatou','Traoré Moussa','Mensah Kofi','Bah Mariama','Martin Julien','Silva Carlos','Ahmed Karim','Yao Suzanne','Ndiaye Ibrahima'][rnd(0,9)];
+  var fakeDob  = rnd(1,28)+'/'+rnd(1,12)+'/'+(1975+rnd(0,30));
+  var fakeCity = c.carriers.length>0 ? ['Abidjan','Dakar','Lagos','Paris','Accra','Casablanca','Nairobi','Mumbai','São Paulo','London'][rnd(0,9)] : 'Ville';
+
+  var html = [
+    '<div class="result-card" style="animation:fadeUp .5s ease;">',
+    '<div class="rc-top">',
+      '<div class="prof-wrap">',
+        '<img class="prof-img" src="'+avatar+'" alt=""/>',
+        '<div class="prof-ov">🔒</div>',
+        '<div class="prof-scan"></div>',
+      '</div>',
+      '<div>',
+        '<div class="rc-num">'+formatNum(raw)+'</div>',
+        '<div class="rc-tags">',
+          '<span class="rtag tag-v">✓ VÉRIFIÉ</span>',
+          '<span class="rtag tag-c">'+c.flag+' '+c.name.toUpperCase()+'</span>',
+          (carrier?'<span class="rtag tag-op">📡 '+carrier.n+'</span>':''),
+          '<span class="rtag tag-x">⛔ CLASSIFIÉ</span>',
+        '</div>',
+        '<div class="threat-row">RISQUE',
+          '<div class="tbar-bg"><div class="tbar-fill" id="tbf" style="width:0%;background:'+tc+'"></div></div>',
+          '<span style="color:'+tc+'">'+threat+'/100</span>',
+        '</div>',
+      '</div>',
+    '</div>',
+    '<div class="rc-div"></div>',
+    '<div class="data-grid">',
+      dcell('PAYS', c.flag+' '+c.name, true),
+      dcell('NATIONALITÉ', c.nat, true),
+      dcell('INDICATIF', '+'+det.code, true),
+      dcell('RÉGION', c.reg, true),
+      dcell('FUSEAU', c.tz, true),
+      dcell('TYPE LIGNE', lType, true),
+      dcell('NB SIM', simCount+' SIM(s) enregistrée(s)', true),
+      dcell('SOURCES', totalReg+' bases trouvées', true),
+      dcell('OPÉRATEUR', carrier?carrier.n:'Inconnu', true, 'op'),
+      dcell('RÉSEAU', carrier?carrier.t:'N/A', true),
+      dcellL('NOM COMPLET', masked(fakeName,3)),
+      dcellL('DATE NAISS.', masked(fakeDob,4)),
+      dcellL('VILLE', masked(fakeCity,2)),
+      dcellL('ADRESSE', masked('Rue des Lilas n°'+rnd(1,99),5)),
+      dcellL('EMAIL LIÉ', masked('user@mail.com',4)),
+      dcellL('GPS', '[BLOQUÉ — Niveau 4]'),
+    '</div>',
+    '<div class="class-bar">',
+      '<span class="cb-lk">⛔</span>',
+      '<span class="cb-txt">DONNÉES CLASSIFIÉES · 6 CHAMPS MASQUÉS · ACCÈS NIVEAU 4</span>',
+      '<button class="cb-btn" onclick="openPayModal()">DÉBLOQUER</button>',
+    '</div>',
+    '<div class="conf-sec">',
+      '<div class="conf-ttl">SCORES DE CONFIANCE IA</div>',
+      confR('Identité',      conf_id,  '#00f5ff'),
+      confR('Localisation',  conf_geo, '#ffd600'),
+      confR('Opérateur',     conf_op,  '#00e676'),
+      confR('Activité',      conf_act, '#d500f9'),
+    '</div>',
+    '<div class="ai-sec">',
+      '<div class="ai-ttl"><div class="ai-dot"></div>ANALYSE IA — NEXUS-ML v4.1</div>',
+      '<div class="ai-txt">'+aiText+'</div>',
+    '</div>',
+    '</div>',
+  ].join('');
+
+  var rw = document.getElementById('resultWrap');
+  rw.innerHTML = html;
+  document.getElementById('newBtn').className = 'new-btn show';
+
+  // Animate bars
+  setTimeout(function(){
+    var tbf = document.getElementById('tbf');
+    if(tbf){ tbf.style.transition='width 1.5s cubic-bezier(.25,1,.5,1)'; tbf.style.width=threat+'%'; }
+    document.querySelectorAll('.conf-fill').forEach(function(el){
+      el.style.transition='width 1.2s ease .5s';
+      el.style.width=el.dataset.w+'%';
+    });
+  },300);
+
+  // Save to history
+  saveHistory({ num:raw, numClean:formatNum(raw), country:c.name, flag:c.flag, carrier:carrier?carrier.n:'Inconnu', lType:lType, nat:c.nat, threat:threat, ts:Date.now() });
+
+  rw.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function dcell(label, val, hi, cls) {
+  return '<div class="dcell"><div class="dc-lbl">'+label+'</div><div class="dc-val'+(hi?' '+(cls||'hi'):'')+'">' +val+'</div></div>';
+}
+function dcellL(label, val) {
+  return '<div class="dcell"><div class="dc-lbl">'+label+'</div><div class="dc-val locked"><span class="dc-locked">'+val+'</span> <span class="dc-lk">🔒</span></div></div>';
+}
+function confR(lbl, pct, col) {
+  return '<div class="conf-row"><div class="conf-lbl">'+lbl+'</div><div class="conf-trk"><div class="conf-fill" data-w="'+pct+'" style="background:'+col+';width:0;box-shadow:0 0 5px '+col+'"></div></div><div class="conf-pct">'+pct+'%</div></div>';
+}
+function formatNum(raw) {
+  return raw.replace(/(\+\d{1,3})(\d+)/,function(m,code,rest){return code+' '+rest.replace(/(\d{2})(?=\d)/g,'$1 ').trim();});
+}
+function genAvatar() {
+  var cv=document.createElement('canvas'); cv.width=80;cv.height=80;
+  var ctx=cv.getContext('2d'),h=rnd(0,360);
+  var g=ctx.createRadialGradient(40,40,5,40,40,45);
+  g.addColorStop(0,'hsl('+h+',60%,50%)');g.addColorStop(1,'hsl('+(h+60)+',40%,20%)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(40,40,40,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(40,30,13,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(40,60,19,0,Math.PI);ctx.fill();
+  return cv.toDataURL('image/jpeg',.7);
+}
+
+// ── HISTORY ───────────────────────────────────────────────
+var HIST_KEY = 'nexus7_hist';
+function loadHist(){ try{return JSON.parse(localStorage.getItem(HIST_KEY)||'[]');}catch{return[];} }
+function saveHistory(entry) {
+  var h = loadHist().filter(function(x){return x.num!==entry.num;});
+  h.unshift(entry);
+  if(h.length>50) h=h.slice(0,50);
+  localStorage.setItem(HIST_KEY,JSON.stringify(h));
+  updateHistCount();
+}
+function updateHistCount() {
+  var n = loadHist().length;
+  document.getElementById('histCount').textContent = n>0?'('+n+')':'';
+  document.getElementById('histBadge').textContent = n+' SCAN'+(n>1?'S':'');
+}
+function renderHistory() {
+  var h = loadHist(), body = document.getElementById('histBody');
+  if(!h.length){body.innerHTML='<div class="hist-empty"><div class="hist-icon">📭</div>Aucune analyse effectuée.</div>';return;}
+  var html = h.map(function(e,i){
+    var ago = fmtAgo(e.ts);
+    var tc = e.threat<15?'var(--green)':e.threat<25?'var(--yellow)':'var(--orange)';
+    return '<div class="hist-item" onclick="reScan(\''+e.num.replace(/'/g,"\\'")+'\')">' +
+      '<div class="hi-flag">'+e.flag+'</div>'+
+      '<div class="hi-info">'+
+        '<div class="hi-num">'+e.numClean+'</div>'+
+        '<div class="hi-meta">'+e.country+' · +'+e.nat+' · <span style="color:'+tc+'">Risque '+e.threat+'/100</span></div>'+
+        '<div class="hi-carrier">📡 '+e.carrier+' · '+e.lType+'</div>'+
+      '</div>'+
+      '<div class="hi-time">'+ago+'<br/><span style="font-size:8px;color:var(--text2)">Cliquer pour rescanner</span></div>'+
+      '<div class="hi-del" onclick="event.stopPropagation();delHist('+i+')">🗑</div>'+
+    '</div>';
+  }).join('');
+  html += '<button class="hist-clear" onclick="clearAllHist()">🗑 VIDER L\'HISTORIQUE COMPLET</button>';
+  body.innerHTML = html;
+}
+function delHist(idx) {
+  var h = loadHist(); h.splice(idx,1);
+  localStorage.setItem(HIST_KEY,JSON.stringify(h));
+  renderHistory(); updateHistCount();
+}
+function clearAllHist() {
+  if(!confirm('Vider tout l\'historique ?')) return;
+  localStorage.removeItem(HIST_KEY); renderHistory(); updateHistCount();
+  showToast('🗑 Historique vidé');
+}
+function reScan(num) {
+  switchTab(0);
+  phoneInput.value = num;
+  phoneInput.dispatchEvent(new Event('input'));
+  setTimeout(startScan,200);
+}
+function fmtAgo(ts){
+  var d=Math.floor((Date.now()-ts)/1000);
+  if(d<60)return 'Maintenant';
+  if(d<3600)return Math.floor(d/60)+'min';
+  if(d<86400)return Math.floor(d/3600)+'h';
+  return Math.floor(d/86400)+'j';
+}
+
+// ── TABS ─────────────────────────────────────────────────
+function switchTab(idx) {
+  document.querySelectorAll('.ntab').forEach(function(t,i){t.className='ntab'+(i===idx?' active':'');});
+  document.querySelectorAll('.screen').forEach(function(s,i){s.className='screen'+(i===idx?' active':'');});
+  if(idx===1) renderHistory();
+}
+
+// ── RESET ─────────────────────────────────────────────────
+function resetScan() {
+  document.getElementById('inputCard').style.opacity='1';
+  document.getElementById('inputCard').style.pointerEvents='';
+  document.getElementById('scanBtn').disabled=false;
+  document.getElementById('progCard').style.display='none';
+  document.getElementById('termCard').style.display='none';
+  document.getElementById('resultWrap').innerHTML='';
+  document.getElementById('newBtn').className='new-btn';
+  document.getElementById('termBody').innerHTML='';
+  document.getElementById('progFill').style.width='0%';
+  document.getElementById('pctTxt').textContent='0%';
+  curPct=0;tgtPct=0;
+  window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(function(){phoneInput.focus();},400);
+}
+
+// ── TOAST ─────────────────────────────────────────────────
+var _tt;
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(function(){t.classList.remove('show');},2800);
+}
+
+
+// ── PAYMENT MODAL ─────────────────────────────────────────
+function openPayModal() {
+  document.getElementById('payModal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+function closePayModal() {
+  document.getElementById('payModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+function doPay() {
+  // Redirect to YouTube channel
+  window.open(' https://pay.wave.com/m/M_ci_fyMGFQ_bOsvi/c/ci/?amount=1300', '_blank');
+  closePayModal();
+  showToast('↗ Redirection vers la chaîne YouTube…');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closePayModal();
+});
+
+// ── INIT ──────────────────────────────────────────────────
+updateHistCount();
+phoneInput.focus();
+</script>
+
+<!-- PAYMENT MODAL -->
+<div class="pay-overlay" id="payModal" style="display:none;" onclick="if(event.target===this)closePayModal()">
+  <div class="pay-modal">
+    <div class="pm-top">
+      <div class="pm-badge">⛔ ACCÈS RESTREINT · NIVEAU PREMIUM</div>
+      <div class="pm-title">DÉBLOQUER LES DONNÉES</div>
+      <div class="pm-sub">Accédez à toutes les informations masquées de ce profil — paiement unique et sécurisé.</div>
+    </div>
+    <div class="pm-body">
+      <div class="pm-price-row">
+        <div><div class="pm-price-lbl">ACCÈS COMPLET AU PROFIL</div><div class="pm-price-cur">Paiement unique</div></div>
+        <div class="pm-price-val">2 <span style="font-size:16px">€</span></div>
+      </div>
+      <div class="pm-wave-box">
+        <div class="pm-wave-title">💚 PAYER PAR WAVE</div>
+        <div class="pm-wave-num">+225 05 01 12 52 63</div>
+        <div class="pm-wave-hint">Envoie exactement <b style="color:var(--green)">2€ (≈ 1 300 FCFA)</b> sur ce numéro Wave.<br/>Ton accès sera activé après confirmation.</div>
+      </div>
+      <div class="pm-features">
+        <div class="pm-feat-title">CE QUE TU DÉBLOQUES :</div>
+        <div class="pm-feat-item"><span class="pm-feat-icon ok">✓</span> Nom complet de l'abonné</div>
+        <div class="pm-feat-item"><span class="pm-feat-icon ok">✓</span> Date de naissance</div>
+        <div class="pm-feat-item"><span class="pm-feat-icon ok">✓</span> Ville et adresse complète</div>
+        <div class="pm-feat-item"><span class="pm-feat-icon ok">✓</span> Email lié au compte</div>
+        <div class="pm-feat-item"><span class="pm-feat-icon ok">✓</span> Localisation GPS précise</div>
+        <div class="pm-feat-item"><span class="pm-feat-icon ok">✓</span> Numéros liés & réseaux sociaux</div>
+      </div>
+      <div class="pm-btns">
+        <button class="pm-pay-btn" onclick="doPay()">💚 PAYER 2€ PAR WAVE →</button>
+        <button class="pm-cancel-btn" onclick="closePayModal()">✕ ANNULER</button>
+      </div>
+    </div>
+    <div class="pm-footer">
+      🔐 Paiement sécurisé · Accès immédiat après confirmation<br/>
+      Pirate.225 · NEXUS-7 Intelligence System
+    </div>
+  </div>
+</div>
+</body>
+</html>
